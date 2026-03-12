@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VIRTUS — TRAINING SYSTEM</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@300;400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon-pink: #ff2d78;
+    --neon-cyan: #00f5ff;
+    --neon-yellow: #fff200;
+    --neon-purple: #b400ff;
+    --bg-deep: #05050f;
+    --bg-card: #0a0a1a;
+    --bg-card2: #0e0e24;
+    --border-glow: rgba(0,245,255,0.3);
+    --text-main: #e8e8ff;
+    --text-dim: #6060a0;
+    --success: #00ff88;
+    --danger: #ff2d78;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+background: var(–bg-deep);
+color: var(–text-main);
+font-family: ‘Noto Sans JP’, sans-serif;
+min-height: 100vh;
+overflow-x: hidden;
+position: relative;
+}
+
+/* Scanline overlay */
+body::before {
+content: ‘’;
+position: fixed;
+top: 0; left: 0; right: 0; bottom: 0;
+background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+pointer-events: none;
+z-index: 9999;
+}
+
+/* Grid background */
+body::after {
+content: ‘’;
+position: fixed;
+top: 0; left: 0; right: 0; bottom: 0;
+background-image:
+linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+background-size: 40px 40px;
+pointer-events: none;
+z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 430px; margin: 0 auto; min-height: 100vh; }
+
+/* ===== HEADER ===== */
+.header {
+padding: 20px 20px 12px;
+border-bottom: 1px solid var(–border-glow);
+position: sticky;
+top: 0;
+background: rgba(5,5,15,0.95);
+backdrop-filter: blur(10px);
+z-index: 100;
+}
+
+.header-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+
+.logo {
+font-family: ‘Orbitron’, monospace;
+font-size: 22px;
+font-weight: 900;
+letter-spacing: 4px;
+color: var(–neon-cyan);
+text-shadow: 0 0 20px var(–neon-cyan), 0 0 40px rgba(0,245,255,0.3);
+}
+
+.logo span {
+color: var(–neon-pink);
+text-shadow: 0 0 20px var(–neon-pink);
+}
+
+.jp-sub {
+font-family: ‘Noto Sans JP’, sans-serif;
+font-size: 9px;
+letter-spacing: 3px;
+color: var(–text-dim);
+margin-top: 2px;
+}
+
+.date-display {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+text-align: right;
+}
+
+/* ===== NAV TABS ===== */
+.nav-tabs {
+display: flex;
+gap: 4px;
+padding: 10px 20px 0;
+background: rgba(5,5,15,0.95);
+position: sticky;
+top: 70px;
+z-index: 99;
+}
+
+.nav-tab {
+flex: 1;
+padding: 8px 4px;
+font-family: ‘Orbitron’, monospace;
+font-size: 8px;
+font-weight: 700;
+letter-spacing: 1px;
+text-align: center;
+background: var(–bg-card);
+border: 1px solid var(–border-glow);
+color: var(–text-dim);
+cursor: pointer;
+transition: all 0.2s;
+border-radius: 4px 4px 0 0;
+}
+
+.nav-tab.active {
+background: rgba(0,245,255,0.1);
+border-color: var(–neon-cyan);
+color: var(–neon-cyan);
+text-shadow: 0 0 10px var(–neon-cyan);
+box-shadow: 0 0 15px rgba(0,245,255,0.2) inset;
+}
+
+/* ===== PAGES ===== */
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+
+/* ===== SESSION SELECT ===== */
+.section-title {
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+letter-spacing: 3px;
+color: var(–text-dim);
+margin-bottom: 14px;
+padding-bottom: 6px;
+border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.jour-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+margin-bottom: 20px;
+}
+
+.jour-card {
+background: var(–bg-card);
+border: 1px solid var(–border-glow);
+border-radius: 8px;
+padding: 14px 12px;
+cursor: pointer;
+transition: all 0.2s;
+position: relative;
+overflow: hidden;
+}
+
+.jour-card::before {
+content: ‘’;
+position: absolute;
+top: 0; left: 0; right: 0;
+height: 2px;
+background: var(–neon-cyan);
+opacity: 0;
+transition: opacity 0.2s;
+}
+
+.jour-card.selected::before { opacity: 1; }
+
+.jour-card.selected {
+border-color: var(–neon-cyan);
+background: rgba(0,245,255,0.08);
+box-shadow: 0 0 20px rgba(0,245,255,0.15);
+}
+
+.jour-card.j1::before { background: var(–neon-cyan); }
+.jour-card.j2::before { background: var(–neon-pink); }
+.jour-card.j3::before { background: var(–neon-yellow); }
+.jour-card.j4::before { background: var(–neon-purple); }
+
+.jour-card.j1.selected { border-color: var(–neon-cyan); background: rgba(0,245,255,0.08); box-shadow: 0 0 20px rgba(0,245,255,0.15); }
+.jour-card.j2.selected { border-color: var(–neon-pink); background: rgba(255,45,120,0.08); box-shadow: 0 0 20px rgba(255,45,120,0.15); }
+.jour-card.j3.selected { border-color: var(–neon-yellow); background: rgba(255,242,0,0.05); box-shadow: 0 0 20px rgba(255,242,0,0.1); }
+.jour-card.j4.selected { border-color: var(–neon-purple); background: rgba(180,0,255,0.08); box-shadow: 0 0 20px rgba(180,0,255,0.15); }
+
+.jour-num {
+font-family: ‘Orbitron’, monospace;
+font-size: 9px;
+letter-spacing: 2px;
+color: var(–text-dim);
+margin-bottom: 4px;
+}
+
+.jour-name {
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+font-weight: 700;
+color: var(–text-main);
+margin-bottom: 2px;
+line-height: 1.3;
+}
+
+.jour-jp {
+font-size: 8px;
+color: var(–text-dim);
+margin-top: 4px;
+}
+
+/* ===== TIMER SETTINGS ===== */
+.timer-settings {
+background: var(–bg-card);
+border: 1px solid var(–border-glow);
+border-radius: 8px;
+padding: 14px;
+margin-bottom: 20px;
+}
+
+.timer-label {
+font-family: ‘Orbitron’, monospace;
+font-size: 9px;
+letter-spacing: 2px;
+color: var(–text-dim);
+margin-bottom: 10px;
+}
+
+.timer-presets {
+display: flex;
+gap: 6px;
+flex-wrap: wrap;
+}
+
+.timer-preset {
+padding: 6px 12px;
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 12px;
+background: var(–bg-card2);
+border: 1px solid rgba(255,255,255,0.1);
+color: var(–text-dim);
+border-radius: 4px;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.timer-preset.active {
+border-color: var(–neon-cyan);
+color: var(–neon-cyan);
+text-shadow: 0 0 10px var(–neon-cyan);
+background: rgba(0,245,255,0.1);
+}
+
+.timer-custom {
+display: flex;
+align-items: center;
+gap: 8px;
+margin-top: 8px;
+}
+
+.timer-custom input {
+width: 70px;
+padding: 6px 8px;
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 13px;
+background: var(–bg-card2);
+border: 1px solid rgba(255,255,255,0.1);
+color: var(–text-main);
+border-radius: 4px;
+text-align: center;
+}
+
+.timer-custom input:focus {
+outline: none;
+border-color: var(–neon-cyan);
+}
+
+.timer-custom label {
+font-size: 11px;
+color: var(–text-dim);
+}
+
+.btn-start-session {
+width: 100%;
+padding: 16px;
+font-family: ‘Orbitron’, monospace;
+font-size: 13px;
+font-weight: 700;
+letter-spacing: 3px;
+background: linear-gradient(135deg, rgba(255,45,120,0.2), rgba(0,245,255,0.2));
+border: 1px solid var(–neon-cyan);
+color: var(–neon-cyan);
+border-radius: 8px;
+cursor: pointer;
+text-shadow: 0 0 10px var(–neon-cyan);
+box-shadow: 0 0 20px rgba(0,245,255,0.2);
+transition: all 0.2s;
+position: relative;
+overflow: hidden;
+}
+
+.btn-start-session::after {
+content: ‘’;
+position: absolute;
+top: 0; left: -100%;
+width: 100%; height: 100%;
+background: linear-gradient(90deg, transparent, rgba(0,245,255,0.1), transparent);
+transition: left 0.4s;
+}
+
+.btn-start-session:hover::after { left: 100%; }
+.btn-start-session:active { transform: scale(0.98); }
+
+/* ===== WORKOUT VIEW ===== */
+.workout-header {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+margin-bottom: 16px;
+padding-bottom: 12px;
+border-bottom: 1px solid var(–border-glow);
+}
+
+.workout-jour-badge {
+font-family: ‘Orbitron’, monospace;
+font-size: 18px;
+font-weight: 900;
+color: var(–neon-cyan);
+text-shadow: 0 0 20px var(–neon-cyan);
+}
+
+.workout-stats {
+text-align: right;
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+}
+
+.workout-stats .stat-val {
+font-size: 14px;
+color: var(–neon-yellow);
+display: block;
+}
+
+/* ===== EXERCISE CARD ===== */
+.exo-card {
+background: var(–bg-card);
+border: 1px solid rgba(255,255,255,0.06);
+border-radius: 10px;
+margin-bottom: 12px;
+overflow: hidden;
+transition: border-color 0.2s;
+}
+
+.exo-card.completed { border-color: rgba(0,255,136,0.3); }
+
+.exo-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 12px 14px 10px;
+cursor: pointer;
+}
+
+.exo-info { flex: 1; }
+
+.exo-name {
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+font-weight: 700;
+color: var(–text-main);
+letter-spacing: 1px;
+margin-bottom: 2px;
+}
+
+.exo-target {
+font-size: 10px;
+color: var(–text-dim);
+font-family: ‘Share Tech Mono’, monospace;
+}
+
+.exo-meta {
+display: flex;
+gap: 6px;
+align-items: center;
+}
+
+.exo-progress {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 11px;
+color: var(–neon-cyan);
+}
+
+.exo-done-badge {
+width: 18px; height: 18px;
+border-radius: 50%;
+background: var(–success);
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 10px;
+display: none;
+}
+
+.exo-card.completed .exo-done-badge { display: flex; }
+
+.btn-change-exo {
+background: none;
+border: 1px solid rgba(255,255,255,0.1);
+color: var(–text-dim);
+font-size: 10px;
+padding: 3px 7px;
+border-radius: 3px;
+cursor: pointer;
+font-family: ‘Share Tech Mono’, monospace;
+}
+
+/* ===== SERIES TABLE ===== */
+.series-container { padding: 0 14px 12px; }
+
+.series-head {
+display: grid;
+grid-template-columns: 30px 1fr 1fr 1fr 40px;
+gap: 4px;
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 9px;
+color: var(–text-dim);
+letter-spacing: 1px;
+padding: 0 0 6px;
+border-bottom: 1px solid rgba(255,255,255,0.05);
+margin-bottom: 6px;
+}
+
+.serie-row {
+display: grid;
+grid-template-columns: 30px 1fr 1fr 1fr 40px;
+gap: 4px;
+align-items: center;
+padding: 5px 0;
+border-bottom: 1px solid rgba(255,255,255,0.03);
+transition: all 0.2s;
+}
+
+.serie-row.validated {
+opacity: 0.6;
+position: relative;
+}
+
+.serie-row.validated::after {
+content: ‘’;
+position: absolute;
+left: 30px; right: 40px;
+top: 50%;
+height: 1px;
+background: var(–success);
+opacity: 0.5;
+}
+
+.serie-num {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 11px;
+color: var(–text-dim);
+text-align: center;
+}
+
+.serie-input {
+background: var(–bg-card2);
+border: 1px solid rgba(255,255,255,0.08);
+color: var(–text-main);
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 14px;
+text-align: center;
+padding: 6px 4px;
+border-radius: 5px;
+width: 100%;
+-webkit-appearance: none;
+}
+
+.serie-input:focus {
+outline: none;
+border-color: var(–neon-cyan);
+box-shadow: 0 0 8px rgba(0,245,255,0.2);
+}
+
+.serie-input.validated-input {
+background: rgba(0,255,136,0.05);
+border-color: rgba(0,255,136,0.2);
+color: var(–success);
+}
+
+.serie-prev {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+text-align: center;
+}
+
+.btn-validate-serie {
+width: 32px; height: 32px;
+border-radius: 50%;
+border: 2px solid rgba(0,245,255,0.4);
+background: rgba(0,245,255,0.05);
+color: var(–neon-cyan);
+font-size: 14px;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: all 0.2s;
+flex-shrink: 0;
+}
+
+.btn-validate-serie:active { transform: scale(0.9); }
+
+.btn-validate-serie.done {
+border-color: var(–success);
+background: rgba(0,255,136,0.15);
+color: var(–success);
+}
+
+.serie-actions {
+display: flex;
+gap: 6px;
+justify-content: flex-end;
+margin-top: 8px;
+}
+
+.btn-serie-action {
+padding: 5px 10px;
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+background: none;
+border-radius: 4px;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.btn-add-serie {
+border: 1px solid rgba(0,245,255,0.3);
+color: var(–neon-cyan);
+}
+
+.btn-remove-serie {
+border: 1px solid rgba(255,45,120,0.3);
+color: var(–neon-pink);
+}
+
+/* ===== LAST SESSION COMPARE ===== */
+.prev-data {
+font-size: 10px;
+font-family: ‘Share Tech Mono’, monospace;
+color: rgba(255,242,0,0.5);
+padding: 6px 14px 8px;
+background: rgba(255,242,0,0.03);
+border-top: 1px solid rgba(255,242,0,0.1);
+}
+
+/* ===== TIMER OVERLAY ===== */
+.timer-overlay {
+position: fixed;
+top: 0; left: 0; right: 0; bottom: 0;
+background: rgba(5,5,15,0.95);
+z-index: 1000;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+display: none;
+}
+
+.timer-overlay.active { display: flex; }
+
+.timer-overlay-bg {
+position: absolute;
+top: 50%;
+left: 50%;
+transform: translate(-50%,-50%);
+width: 300px; height: 300px;
+border-radius: 50%;
+background: radial-gradient(circle, rgba(0,245,255,0.06) 0%, transparent 70%);
+animation: pulse-ring 2s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+0%, 100% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+50% { transform: translate(-50%,-50%) scale(1.1); opacity: 0.6; }
+}
+
+.timer-circle {
+position: relative;
+width: 200px; height: 200px;
+margin-bottom: 30px;
+}
+
+.timer-svg { width: 200px; height: 200px; transform: rotate(-90deg); }
+
+.timer-svg-bg {
+fill: none;
+stroke: rgba(0,245,255,0.1);
+stroke-width: 4;
+}
+
+.timer-svg-progress {
+fill: none;
+stroke: var(–neon-cyan);
+stroke-width: 4;
+stroke-linecap: round;
+filter: drop-shadow(0 0 8px var(–neon-cyan));
+transition: stroke-dashoffset 1s linear;
+}
+
+.timer-display {
+position: absolute;
+top: 50%; left: 50%;
+transform: translate(-50%,-50%);
+text-align: center;
+}
+
+.timer-time {
+font-family: ‘Orbitron’, monospace;
+font-size: 48px;
+font-weight: 900;
+color: var(–neon-cyan);
+text-shadow: 0 0 30px var(–neon-cyan), 0 0 60px rgba(0,245,255,0.3);
+letter-spacing: 2px;
+}
+
+.timer-label-inner {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+letter-spacing: 3px;
+margin-top: 4px;
+}
+
+.timer-serie-info {
+font-family: ‘Orbitron’, monospace;
+font-size: 12px;
+color: var(–text-dim);
+letter-spacing: 2px;
+margin-bottom: 20px;
+text-align: center;
+}
+
+.timer-serie-info span { color: var(–neon-pink); }
+
+.timer-controls {
+display: flex;
+gap: 14px;
+}
+
+.btn-timer-ctrl {
+padding: 12px 24px;
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+font-weight: 700;
+letter-spacing: 2px;
+border-radius: 6px;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.btn-timer-skip {
+background: rgba(255,45,120,0.15);
+border: 1px solid var(–neon-pink);
+color: var(–neon-pink);
+}
+
+.btn-timer-plus {
+background: rgba(0,245,255,0.1);
+border: 1px solid rgba(0,245,255,0.4);
+color: var(–neon-cyan);
+font-size: 10px;
+}
+
+.timer-done-flash {
+font-family: ‘Orbitron’, monospace;
+font-size: 24px;
+font-weight: 900;
+letter-spacing: 4px;
+color: var(–success);
+text-shadow: 0 0 30px var(–success);
+animation: done-flash 0.5s ease-in-out;
+}
+
+@keyframes done-flash {
+0% { opacity: 0; transform: scale(0.8); }
+50% { opacity: 1; transform: scale(1.1); }
+100% { opacity: 1; transform: scale(1); }
+}
+
+/* ===== SAVE SESSION BTN ===== */
+.btn-save-session {
+width: 100%;
+padding: 16px;
+font-family: ‘Orbitron’, monospace;
+font-size: 13px;
+font-weight: 700;
+letter-spacing: 3px;
+background: linear-gradient(135deg, rgba(0,255,136,0.1), rgba(0,245,255,0.1));
+border: 1px solid var(–success);
+color: var(–success);
+border-radius: 8px;
+cursor: pointer;
+text-shadow: 0 0 10px var(–success);
+box-shadow: 0 0 20px rgba(0,255,136,0.2);
+margin-top: 20px;
+}
+
+/* ===== HISTORY PAGE ===== */
+.history-empty {
+text-align: center;
+padding: 40px 20px;
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 12px;
+color: var(–text-dim);
+}
+
+.history-card {
+background: var(–bg-card);
+border: 1px solid var(–border-glow);
+border-radius: 10px;
+margin-bottom: 12px;
+overflow: hidden;
+}
+
+.history-card-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 12px 14px;
+cursor: pointer;
+border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.history-jour-badge {
+font-family: ‘Orbitron’, monospace;
+font-size: 12px;
+font-weight: 700;
+}
+
+.history-date {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+}
+
+.history-detail { padding: 12px 14px; display: none; }
+.history-detail.open { display: block; }
+
+.history-exo-row {
+margin-bottom: 10px;
+padding-bottom: 10px;
+border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.history-exo-name {
+font-family: ‘Orbitron’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+margin-bottom: 4px;
+letter-spacing: 1px;
+}
+
+.history-series {
+display: flex;
+flex-wrap: wrap;
+gap: 4px;
+}
+
+.history-serie-chip {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 11px;
+padding: 3px 8px;
+border-radius: 3px;
+background: var(–bg-card2);
+border: 1px solid rgba(255,255,255,0.08);
+color: var(–text-main);
+}
+
+.history-serie-chip.validated {
+border-color: rgba(0,255,136,0.3);
+color: var(–success);
+background: rgba(0,255,136,0.05);
+}
+
+/* ===== PROGRESS PAGE ===== */
+.progress-section { margin-bottom: 24px; }
+
+.bench-hero {
+background: var(–bg-card);
+border: 1px solid rgba(255,45,120,0.3);
+border-radius: 10px;
+padding: 16px;
+margin-bottom: 16px;
+box-shadow: 0 0 30px rgba(255,45,120,0.1);
+}
+
+.bench-label {
+font-family: ‘Orbitron’, monospace;
+font-size: 9px;
+letter-spacing: 3px;
+color: var(–neon-pink);
+margin-bottom: 8px;
+}
+
+.bench-values {
+display: flex;
+justify-content: space-between;
+align-items: baseline;
+}
+
+.bench-current {
+font-family: ‘Orbitron’, monospace;
+font-size: 42px;
+font-weight: 900;
+color: var(–neon-pink);
+text-shadow: 0 0 30px var(–neon-pink);
+}
+
+.bench-current span { font-size: 16px; }
+
+.bench-goal {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 11px;
+color: var(–text-dim);
+text-align: right;
+}
+
+.bench-progress-bar {
+height: 4px;
+background: rgba(255,255,255,0.05);
+border-radius: 2px;
+margin-top: 10px;
+overflow: hidden;
+}
+
+.bench-progress-fill {
+height: 100%;
+background: linear-gradient(90deg, var(–neon-pink), var(–neon-purple));
+border-radius: 2px;
+box-shadow: 0 0 10px var(–neon-pink);
+transition: width 1s ease;
+}
+
+.bench-days-left {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+margin-top: 6px;
+text-align: right;
+}
+
+.exo-progress-card {
+background: var(–bg-card);
+border: 1px solid var(–border-glow);
+border-radius: 8px;
+padding: 12px 14px;
+margin-bottom: 8px;
+}
+
+.exo-prog-name {
+font-family: ‘Orbitron’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+letter-spacing: 1px;
+margin-bottom: 8px;
+}
+
+.exo-prog-values {
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+
+.exo-prog-weight {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 22px;
+color: var(–neon-cyan);
+}
+
+.exo-prog-trend {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 11px;
+padding: 3px 8px;
+border-radius: 3px;
+}
+
+.trend-up { color: var(–success); background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3); }
+.trend-same { color: var(–text-dim); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+.trend-down { color: var(–neon-pink); background: rgba(255,45,120,0.1); border: 1px solid rgba(255,45,120,0.3); }
+
+.no-data {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 11px;
+color: var(–text-dim);
+text-align: center;
+padding: 20px;
+}
+
+/* ===== MODAL CHANGE EXO ===== */
+.modal-overlay {
+position: fixed;
+top: 0; left: 0; right: 0; bottom: 0;
+background: rgba(5,5,15,0.92);
+z-index: 500;
+display: none;
+align-items: flex-end;
+}
+
+.modal-overlay.active { display: flex; }
+
+.modal-sheet {
+width: 100%;
+max-height: 80vh;
+background: var(–bg-card);
+border-top: 1px solid var(–border-glow);
+border-radius: 16px 16px 0 0;
+padding: 20px;
+overflow-y: auto;
+animation: slide-up 0.3s ease;
+}
+
+@keyframes slide-up {
+from { transform: translateY(100%); }
+to { transform: translateY(0); }
+}
+
+.modal-title {
+font-family: ‘Orbitron’, monospace;
+font-size: 12px;
+letter-spacing: 2px;
+color: var(–neon-cyan);
+margin-bottom: 4px;
+}
+
+.modal-sub {
+font-size: 10px;
+color: var(–text-dim);
+margin-bottom: 16px;
+font-family: ‘Share Tech Mono’, monospace;
+}
+
+.alt-exo-list { display: flex; flex-direction: column; gap: 8px; }
+
+.alt-exo-item {
+padding: 12px 14px;
+background: var(–bg-card2);
+border: 1px solid rgba(255,255,255,0.06);
+border-radius: 6px;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+.alt-exo-item:active { background: rgba(0,245,255,0.1); border-color: var(–neon-cyan); }
+
+.alt-exo-item-name {
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+color: var(–text-main);
+margin-bottom: 2px;
+}
+
+.alt-exo-item-muscle {
+font-size: 10px;
+color: var(–text-dim);
+font-family: ‘Share Tech Mono’, monospace;
+}
+
+.btn-modal-close {
+width: 100%;
+margin-top: 14px;
+padding: 12px;
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+letter-spacing: 2px;
+background: none;
+border: 1px solid rgba(255,255,255,0.1);
+color: var(–text-dim);
+border-radius: 6px;
+cursor: pointer;
+}
+
+/* ===== MISC ===== */
+.neon-divider {
+height: 1px;
+background: linear-gradient(90deg, transparent, var(–neon-cyan), transparent);
+opacity: 0.3;
+margin: 16px 0;
+}
+
+.jp-kanji {
+font-family: ‘Noto Sans JP’, sans-serif;
+font-size: 10px;
+color: var(–text-dim);
+letter-spacing: 2px;
+}
+
+.glow-cyan { color: var(–neon-cyan); text-shadow: 0 0 10px var(–neon-cyan); }
+.glow-pink { color: var(–neon-pink); text-shadow: 0 0 10px var(–neon-pink); }
+.glow-yellow { color: var(–neon-yellow); text-shadow: 0 0 10px var(–neon-yellow); }
+.glow-purple { color: var(–neon-purple); text-shadow: 0 0 10px var(–neon-purple); }
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+input[type=number] { -moz-appearance: textfield; }
+
+.toast {
+position: fixed;
+bottom: 30px;
+left: 50%;
+transform: translateX(-50%);
+background: rgba(0,255,136,0.15);
+border: 1px solid var(–success);
+color: var(–success);
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+letter-spacing: 2px;
+padding: 10px 20px;
+border-radius: 6px;
+z-index: 2000;
+opacity: 0;
+transition: opacity 0.3s;
+pointer-events: none;
+}
+
+.toast.show { opacity: 1; }
+
+/* ===== AI ANALYSIS MODAL ===== */
+.analysis-overlay {
+position: fixed;
+top: 0; left: 0; right: 0; bottom: 0;
+background: rgba(5,5,15,0.97);
+z-index: 800;
+display: none;
+flex-direction: column;
+overflow-y: auto;
+}
+
+.analysis-overlay.active { display: flex; }
+
+.analysis-header {
+padding: 24px 20px 16px;
+border-bottom: 1px solid rgba(180,0,255,0.3);
+position: sticky;
+top: 0;
+background: rgba(5,5,15,0.98);
+backdrop-filter: blur(10px);
+z-index: 10;
+}
+
+.analysis-title {
+font-family: ‘Orbitron’, monospace;
+font-size: 13px;
+font-weight: 900;
+letter-spacing: 3px;
+color: var(–neon-purple);
+text-shadow: 0 0 20px var(–neon-purple);
+margin-bottom: 2px;
+}
+
+.analysis-subtitle {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 10px;
+color: var(–text-dim);
+letter-spacing: 2px;
+}
+
+.analysis-body {
+padding: 20px;
+flex: 1;
+}
+
+/* Loading state */
+.analysis-loading {
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+padding: 60px 20px;
+gap: 20px;
+}
+
+.analysis-spinner {
+width: 60px; height: 60px;
+border: 2px solid rgba(180,0,255,0.2);
+border-top-color: var(–neon-purple);
+border-radius: 50%;
+animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.analysis-loading-text {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 11px;
+color: var(–text-dim);
+letter-spacing: 3px;
+text-align: center;
+}
+
+.analysis-loading-text span {
+color: var(–neon-purple);
+animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* Content blocks */
+.analysis-section {
+margin-bottom: 16px;
+background: var(–bg-card);
+border: 1px solid rgba(180,0,255,0.2);
+border-radius: 10px;
+overflow: hidden;
+animation: fade-in-up 0.4s ease both;
+}
+
+@keyframes fade-in-up {
+from { opacity:0; transform: translateY(12px); }
+to { opacity:1; transform: translateY(0); }
+}
+
+.analysis-section:nth-child(2) { animation-delay: 0.1s; }
+.analysis-section:nth-child(3) { animation-delay: 0.2s; }
+.analysis-section:nth-child(4) { animation-delay: 0.3s; }
+
+.analysis-section-title {
+font-family: ‘Orbitron’, monospace;
+font-size: 9px;
+letter-spacing: 3px;
+color: var(–neon-purple);
+padding: 10px 14px 8px;
+border-bottom: 1px solid rgba(180,0,255,0.15);
+background: rgba(180,0,255,0.05);
+}
+
+.analysis-content {
+padding: 12px 14px;
+font-family: ‘Noto Sans JP’, sans-serif;
+font-size: 13px;
+line-height: 1.7;
+color: var(–text-main);
+}
+
+/* Charges table */
+.charges-table {
+width: 100%;
+border-collapse: collapse;
+}
+
+.charges-table tr {
+border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.charges-table tr:last-child { border: none; }
+
+.charges-table td {
+padding: 8px 4px;
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 12px;
+vertical-align: middle;
+}
+
+.charges-table .exo-col {
+color: var(–text-dim);
+font-size: 10px;
+letter-spacing: 1px;
+padding-right: 8px;
+}
+
+.charges-table .charge-col {
+color: var(–neon-cyan);
+font-weight: bold;
+text-align: right;
+white-space: nowrap;
+}
+
+.charges-table .arrow-col {
+color: var(–text-dim);
+text-align: center;
+font-size: 10px;
+padding: 0 6px;
+}
+
+.charge-up { color: var(–success) !important; }
+.charge-same { color: var(–neon-cyan) !important; }
+.charge-note {
+font-size: 9px;
+color: var(–text-dim);
+display: block;
+margin-top: 1px;
+}
+
+/* Bench focus block */
+.bench-focus-block {
+background: rgba(255,45,120,0.06);
+border: 1px solid rgba(255,45,120,0.25);
+border-radius: 8px;
+padding: 12px 14px;
+margin-bottom: 16px;
+animation: fade-in-up 0.4s ease both;
+}
+
+.bench-focus-label {
+font-family: ‘Orbitron’, monospace;
+font-size: 9px;
+letter-spacing: 3px;
+color: var(–neon-pink);
+margin-bottom: 6px;
+}
+
+.bench-focus-content {
+font-family: ‘Share Tech Mono’, monospace;
+font-size: 13px;
+color: var(–text-main);
+line-height: 1.6;
+}
+
+.btn-close-analysis {
+width: calc(100% - 40px);
+margin: 0 20px 30px;
+padding: 14px;
+font-family: ‘Orbitron’, monospace;
+font-size: 12px;
+font-weight: 700;
+letter-spacing: 3px;
+background: rgba(180,0,255,0.1);
+border: 1px solid var(–neon-purple);
+color: var(–neon-purple);
+border-radius: 8px;
+cursor: pointer;
+text-shadow: 0 0 10px var(–neon-purple);
+}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="logo">VIRT<span>U</span>S</div>
+        <div class="jp-sub">バーチャストレーニング — 訓練記録</div>
+      </div>
+      <div class="date-display" id="headerDate"></div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('home')">SESSION</div>
+    <div class="nav-tab" onclick="switchTab('workout')">ENTRAÎN.</div>
+    <div class="nav-tab" onclick="switchTab('history')">JOURNAL</div>
+    <div class="nav-tab" onclick="switchTab('progress')">STATS</div>
+  </div>
+
+  <!-- PAGE: HOME / SESSION SELECT -->
+
+  <div class="page active" id="page-home">
+    <div class="section-title">SÉLECTIONNER LA SÉANCE — 今日のトレーニング</div>
+
+```
+<div class="jour-grid">
+  <div class="jour-card j1" onclick="selectJour(1)">
+    <div class="jour-num">JOUR 01</div>
+    <div class="jour-name">DOS<br>LARGEUR</div>
+    <div class="jour-jp">背中の広さ</div>
+  </div>
+  <div class="jour-card j2" onclick="selectJour(2)">
+    <div class="jour-num">JOUR 02</div>
+    <div class="jour-name">PECS<br>LOURD</div>
+    <div class="jour-jp">胸の強さ</div>
+  </div>
+  <div class="jour-card j3" onclick="selectJour(3)">
+    <div class="jour-num">JOUR 03</div>
+    <div class="jour-name">ÉPAULES<br>TRAPÈZES</div>
+    <div class="jour-jp">肩と僧帽筋</div>
+  </div>
+  <div class="jour-card j4" onclick="selectJour(4)">
+    <div class="jour-num">JOUR 04</div>
+    <div class="jour-name">DOS<br>ÉPAISSEUR</div>
+    <div class="jour-jp">背中の厚さ</div>
+  </div>
+</div>
+
+<div class="timer-settings">
+  <div class="timer-label">⏱ REPOS PAR DÉFAUT — インターバル</div>
+  <div class="timer-presets">
+    <div class="timer-preset" onclick="setTimerPreset(60)">1:00</div>
+    <div class="timer-preset active" onclick="setTimerPreset(90)">1:30</div>
+    <div class="timer-preset" onclick="setTimerPreset(120)">2:00</div>
+    <div class="timer-preset" onclick="setTimerPreset(150)">2:30</div>
+    <div class="timer-preset" onclick="setTimerPreset(180)">3:00</div>
+  </div>
+  <div class="timer-custom">
+    <input type="number" inputmode="numeric" id="customTimer" value="90" min="10" max="600" oninput="setTimerCustom(this.value)">
+    <label>sec — personnalisé</label>
+  </div>
+</div>
+
+<button class="btn-start-session" onclick="startSession()" id="btnStartSession" style="opacity:0.4;cursor:not-allowed">
+  ▶ COMMENCER LA SÉANCE
+</button>
+```
+
+  </div>
+
+  <!-- PAGE: WORKOUT -->
+
+  <div class="page" id="page-workout">
+    <div class="workout-header">
+      <div>
+        <div class="workout-jour-badge" id="workoutJourBadge">—</div>
+        <div class="jp-kanji" id="workoutJpName">—</div>
+      </div>
+      <div class="workout-stats">
+        <span class="stat-val" id="workoutStatsVal">0/0</span>
+        séries validées
+      </div>
+    </div>
+
+```
+<div id="exercicesList"></div>
+
+<button class="btn-save-session" onclick="saveSession()">
+  ✓ ENREGISTRER LA SÉANCE
+</button>
+```
+
+  </div>
+
+  <!-- PAGE: HISTORY -->
+
+  <div class="page" id="page-history">
+    <div class="section-title">JOURNAL D'ENTRAÎNEMENT — 訓練日誌</div>
+    <div id="historyList">
+      <div class="history-empty">// Aucune séance enregistrée<br><br>始まりを待っている</div>
+    </div>
+  </div>
+
+  <!-- PAGE: PROGRESS -->
+
+  <div class="page" id="page-progress">
+    <div class="section-title">STATISTIQUES — 進捗</div>
+
+```
+<div class="bench-hero">
+  <div class="bench-label">⚡ BENCH PRESS — OBJECTIF 100 KG</div>
+  <div class="bench-values">
+    <div class="bench-current" id="benchCurrent">72.5<span>kg</span></div>
+    <div class="bench-goal">OBJECTIF<br><span class="glow-pink">100 kg</span><br>27 mai 2026</div>
+  </div>
+  <div class="bench-progress-bar">
+    <div class="bench-progress-fill" id="benchFill" style="width:72.5%"></div>
+  </div>
+  <div class="bench-days-left" id="benchDaysLeft"></div>
+</div>
+
+<div class="section-title">PROGRESSION PAR EXERCICE</div>
+<div id="progressList"><div class="no-data">// Enregistre des séances pour voir ta progression</div></div>
+```
+
+  </div>
+</div>
+
+<!-- TIMER OVERLAY -->
+
+<div class="timer-overlay" id="timerOverlay">
+  <div class="timer-overlay-bg"></div>
+  <div class="timer-serie-info">
+    REPOS APRÈS — <span id="timerExoName">EXO</span>
+  </div>
+  <div class="timer-circle">
+    <svg class="timer-svg" viewBox="0 0 200 200">
+      <circle class="timer-svg-bg" cx="100" cy="100" r="90"/>
+      <circle class="timer-svg-progress" id="timerProgress" cx="100" cy="100" r="90"
+        stroke-dasharray="565.5"
+        stroke-dashoffset="0"/>
+    </svg>
+    <div class="timer-display">
+      <div class="timer-time" id="timerTime">1:30</div>
+      <div class="timer-label-inner">REPOS — 休憩</div>
+    </div>
+  </div>
+  <div class="timer-controls">
+    <button class="btn-timer-ctrl btn-timer-skip" onclick="skipTimer()">SKIP ↯</button>
+    <button class="btn-timer-ctrl btn-timer-plus" onclick="addTimerTime(30)">+30s</button>
+    <button class="btn-timer-ctrl btn-timer-plus" onclick="addTimerTime(-30)">-30s</button>
+  </div>
+</div>
+
+<!-- MODAL CHANGE EXO -->
+
+<div class="modal-overlay" id="modalChangeExo">
+  <div class="modal-sheet">
+    <div class="modal-title">CHANGER D'EXERCICE</div>
+    <div class="modal-sub" id="modalTargetMuscle">Sélectionner un exercice alternatif</div>
+    <div class="alt-exo-list" id="altExoList"></div>
+    <button class="btn-modal-close" onclick="closeModal()">ANNULER</button>
+  </div>
+</div>
+
+<!-- AI ANALYSIS OVERLAY -->
+
+<div class="analysis-overlay" id="analysisOverlay">
+  <div class="analysis-header">
+    <div class="analysis-title">⚡ ANALYSE IA — VIRTUS COACH</div>
+    <div class="analysis-subtitle" id="analysisSubtitle">Traitement en cours — 処理中</div>
+  </div>
+  <div class="analysis-body" id="analysisBody">
+    <div class="analysis-loading" id="analysisLoading">
+      <div class="analysis-spinner"></div>
+      <div class="analysis-loading-text">ANALYSE DE LA SÉANCE<br><span>///</span> EN COURS <span>///</span></div>
+    </div>
+  </div>
+  <button class="btn-close-analysis" id="btnCloseAnalysis" onclick="closeAnalysis()" style="display:none">
+    ✓ COMPRIS — FERMER
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const PROGRAM = {
+  1: {
+    name: "DOS LARGEUR",
+    jp: "背中の広さ",
+    color: "--neon-cyan",
+    exercices: [
+      { id: "tractions_lestees", name: "TRACTIONS LESTÉES", target: "5×5-8", rest: 150, muscle: "dos_largeur", sets: [
+        {kg:0,reps:8,warmup:true},
+        {kg:5,reps:8},{kg:5,reps:7},{kg:5,reps:6},{kg:5,reps:6},{kg:5,reps:6}
+      ]},
+      { id: "tbar_row", name: "T-BAR ROW", target: "4×6-8", rest: 150, muscle: "dos_largeur", sets: [
+        {kg:62.5,reps:8},{kg:62.5,reps:7},{kg:62.5,reps:7},{kg:62.5,reps:6}
+      ]},
+      { id: "lat_pulldown", name: "LAT PULLDOWN NEUTRE", target: "4×8-10", rest: 120, muscle: "dos_largeur", sets: [
+        {kg:60,reps:10},{kg:60,reps:9},{kg:60,reps:8},{kg:60,reps:8}
+      ]},
+      { id: "facepull", name: "REVERSE FLY MACHINE", target: "4×12-15", rest: 90, muscle: "epaules_arriere", sets: [
+        {kg:10,reps:15},{kg:10,reps:14},{kg:10,reps:13},{kg:10,reps:12}
+      ]},
+      { id: "curl_marteau", name: "CURL MARTEAU", target: "3×10-12", rest: 90, muscle: "biceps", sets: [
+        {kg:16,reps:12},{kg:16,reps:11},{kg:16,reps:10}
+      ]},
+      { id: "preacher_curl", name: "PREACHER CURL BARRE", target: "3×6-8", rest: 90, muscle: "biceps", sets: [
+        {kg:7.5,reps:8},{kg:7.5,reps:7},{kg:7.5,reps:6}
+      ]},
+    ]
+  },
+  2: {
+    name: "PECS LOURD",
+    jp: "胸の強さ",
+    color: "--neon-pink",
+    exercices: [
+      { id: "bench_press", name: "DÉVELOPPÉ COUCHÉ BARRE", target: "4×5", rest: 150, muscle: "pecs", priority: true, sets: [
+        {kg:70,reps:5},{kg:72.5,reps:5},{kg:72.5,reps:5},{kg:75,reps:5}
+      ]},
+      { id: "incline_db", name: "DÉVELOPPÉ INCLINÉ HALT.", target: "4×6-8", rest: 150, muscle: "pecs_haut", sets: [
+        {kg:28,reps:8},{kg:30,reps:7},{kg:30,reps:7},{kg:32,reps:6}
+      ]},
+      { id: "dips_lestes", name: "DIPS LESTÉS", target: "4×6-8", rest: 150, muscle: "pecs", sets: [
+        {kg:5,reps:8},{kg:5,reps:7},{kg:7.5,reps:7},{kg:7.5,reps:6}
+      ]},
+      { id: "chest_press", name: "CHEST PRESS MACHINE", target: "3×8-10", rest: 120, muscle: "pecs", sets: [
+        {kg:55,reps:10},{kg:55,reps:9},{kg:55,reps:8}
+      ]},
+      { id: "ecarte_poulie", name: "ÉCARTÉ POULIE BASSE", target: "3×10-15", rest: 90, muscle: "pecs", sets: [
+        {kg:14,reps:15},{kg:14,reps:13},{kg:14,reps:12}
+      ]},
+      { id: "pushdown", name: "TRICEPS PUSHDOWN", target: "3×10-12", rest: 90, muscle: "triceps", sets: [
+        {kg:22.5,reps:12},{kg:22.5,reps:11},{kg:22.5,reps:10}
+      ]},
+      { id: "triceps_uni", name: "EXT. TRICEPS UNI.", target: "3×10-12", rest: 90, muscle: "triceps", sets: [
+        {kg:12,reps:12},{kg:12,reps:11},{kg:12,reps:10}
+      ]},
+    ]
+  },
+  3: {
+    name: "ÉPAULES / TRAPÈZES",
+    jp: "肩と僧帽筋",
+    color: "--neon-yellow",
+    exercices: [
+      { id: "shoulder_press", name: "SHOULDER PRESS MACHINE", target: "4×6-8", rest: 120, muscle: "epaules", sets: [
+        {kg:50,reps:8},{kg:50,reps:7},{kg:50,reps:7},{kg:50,reps:6}
+      ]},
+      { id: "elev_lat_machine", name: "ÉLÉVAT. LATÉRALES MACHINE", target: "5×12-15", rest: 90, muscle: "epaules_laterales", sets: [
+        {kg:15,reps:15},{kg:15,reps:14},{kg:15,reps:13},{kg:15,reps:12},{kg:15,reps:12}
+      ]},
+      { id: "oiseau", name: "OISEAU HALTÈRES", target: "4×12-15", rest: 90, muscle: "epaules_arriere", sets: [
+        {kg:12,reps:15},{kg:12,reps:14},{kg:12,reps:13},{kg:12,reps:12}
+      ]},
+      { id: "shrugs", name: "SHRUGS LOURDS", target: "4×8-10", rest: 120, muscle: "trapezes", sets: [
+        {kg:80,reps:10},{kg:80,reps:9},{kg:80,reps:9},{kg:80,reps:8}
+      ]},
+    ]
+  },
+  4: {
+    name: "DOS ÉPAISSEUR",
+    jp: "背中の厚さ",
+    color: "--neon-purple",
+    exercices: [
+      { id: "rowing_uni", name: "ROWING UNILAT. MACHINE", target: "4×8-10", rest: 120, muscle: "dos_epaisseur", sets: [
+        {kg:40,reps:10},{kg:40,reps:9},{kg:40,reps:9},{kg:40,reps:8}
+      ]},
+      { id: "tirage_h_serre", name: "TIRAGE HORIZONTAL SERRÉ", target: "4×8-10", rest: 120, muscle: "dos_epaisseur", sets: [
+        {kg:55,reps:10},{kg:55,reps:9},{kg:55,reps:8},{kg:55,reps:8}
+      ]},
+      { id: "tbar_serre", name: "T-BAR ROW SERRÉ", target: "4×6-8", rest: 150, muscle: "dos_epaisseur", sets: [
+        {kg:60,reps:8},{kg:60,reps:7},{kg:60,reps:7},{kg:60,reps:6}
+      ]},
+      { id: "pompes_lestees", name: "POMPES LESTÉES", target: "3×10-15", rest: 90, muscle: "pecs", sets: [
+        {kg:10,reps:15},{kg:10,reps:13},{kg:10,reps:12}
+      ]},
+      { id: "curl_barre_front", name: "CURL MARTEAU + BARRE FRONT", target: "3×8-12", rest: 90, muscle: "biceps", sets: [
+        {kg:16,reps:12},{kg:16,reps:10},{kg:16,reps:9}
+      ]},
+    ]
+  }
+};
+
+// Alternative exercises database
+const ALT_EXERCISES = {
+  dos_largeur: [
+    { id: "pullover", name: "PULLOVER POULIE", muscle: "dos_largeur" },
+    { id: "lat_pull_wide", name: "LAT PULLDOWN LARGE PRISE", muscle: "dos_largeur" },
+    { id: "straight_arm", name: "STRAIGHT ARM PULLDOWN", muscle: "dos_largeur" },
+    { id: "tractions_normales", name: "TRACTIONS NORMALES", muscle: "dos_largeur" },
+  ],
+  dos_epaisseur: [
+    { id: "seated_cable_row", name: "ROWING ASSIS POULIE", muscle: "dos_epaisseur" },
+    { id: "bent_over_row", name: "ROWING BARRE PENCHÉ", muscle: "dos_epaisseur" },
+    { id: "chest_supported_row", name: "ROWING POITRINE SOUTENUE", muscle: "dos_epaisseur" },
+  ],
+  pecs: [
+    { id: "push_up_weighted", name: "POMPES LESTÉES", muscle: "pecs" },
+    { id: "machine_fly", name: "BUTTERFLY MACHINE", muscle: "pecs" },
+    { id: "cable_crossover", name: "CABLE CROSSOVER", muscle: "pecs" },
+    { id: "db_bench", name: "DÉVELOPPÉ COUCHÉ HALTÈRES", muscle: "pecs" },
+  ],
+  pecs_haut: [
+    { id: "incline_cable_fly", name: "ÉCARTÉ INCLINÉ POULIE", muscle: "pecs_haut" },
+    { id: "incline_press_machine", name: "PRESSE INCLINÉE MACHINE", muscle: "pecs_haut" },
+    { id: "landmine_press", name: "LANDMINE PRESS", muscle: "pecs_haut" },
+  ],
+  epaules: [
+    { id: "ohp_barre", name: "OVERHEAD PRESS BARRE", muscle: "epaules" },
+    { id: "ohp_halteres", name: "OVERHEAD PRESS HALTÈRES", muscle: "epaules" },
+    { id: "arnold_press", name: "ARNOLD PRESS", muscle: "epaules" },
+  ],
+  epaules_laterales: [
+    { id: "cable_lateral", name: "ÉLÉVAT. LATÉRALES CÂBLE", muscle: "epaules_laterales" },
+    { id: "db_lateral", name: "ÉLÉVAT. LATÉRALES HALT.", muscle: "epaules_laterales" },
+  ],
+  epaules_arriere: [
+    { id: "face_pull_alt", name: "REVERSE FLY MACHINE", muscle: "epaules_arriere" },
+    { id: "band_pull_apart", name: "BAND PULL APART", muscle: "epaules_arriere" },
+    { id: "rear_delt_cable", name: "REAR DELT CÂBLE CROSS", muscle: "epaules_arriere" },
+  ],
+  trapezes: [
+    { id: "db_shrugs", name: "SHRUGS HALTÈRES", muscle: "trapezes" },
+    { id: "trap_bar_shrugs", name: "RACK PULL HAUT", muscle: "trapezes" },
+  ],
+  biceps: [
+    { id: "spider_curl", name: "SPIDER CURL", muscle: "biceps" },
+    { id: "cable_curl", name: "CURL CÂBLE", muscle: "biceps" },
+    { id: "incline_curl", name: "CURL INCLINÉ", muscle: "biceps" },
+    { id: "concentration_curl", name: "CURL CONCENTRATION", muscle: "biceps" },
+  ],
+  triceps: [
+    { id: "skullcrusher", name: "SKULLCRUSHER", muscle: "triceps" },
+    { id: "close_grip_bench", name: "BENCH SERRÉ", muscle: "triceps" },
+    { id: "overhead_ext", name: "EXT. OVERHEAD TRICEPS", muscle: "triceps" },
+    { id: "dips_triceps", name: "DIPS ÉTROITS", muscle: "triceps" },
+  ],
+};
+
+// ===== STATE =====
+let selectedJour = null;
+let timerDuration = 90;
+let currentSession = null;
+let timerInterval = null;
+let timerRemaining = 0;
+let timerTotal = 0;
+let timerExoNameStr = "";
+let changeExoIndex = null;
+let sessionData = []; // exercise data for current session
+
+// Load sessions from storage
+async function loadSessions() {
+  try {
+    const r = await window.storage.get('virtus_sessions');
+    return r ? JSON.parse(r.value) : [];
+  } catch(e) { return []; }
+}
+
+async function saveSessions(sessions) {
+  try {
+    await window.storage.set('virtus_sessions', JSON.stringify(sessions));
+  } catch(e) { console.error(e); }
+}
+
+// ===== INIT =====
+function init() {
+  // Header date
+  const d = new Date();
+  document.getElementById('headerDate').textContent = 
+    d.toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'short'}).toUpperCase() + '\n' +
+    d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+  
+  // Bench days left
+  const target = new Date('2026-05-27');
+  const diffDays = Math.ceil((target - d) / (1000*60*60*24));
+  document.getElementById('benchDaysLeft').textContent = `J-${diffDays} avant le 27/05/2026`;
+
+  // Update progress page
+  updateProgressPage();
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    const tabs = ['home','workout','history','progress'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  if(tab === 'history') renderHistory();
+  if(tab === 'progress') updateProgressPage();
+}
+
+// ===== JOUR SELECT =====
+function selectJour(j) {
+  selectedJour = j;
+  document.querySelectorAll('.jour-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.jour-card')[j-1].classList.add('selected');
+  const btn = document.getElementById('btnStartSession');
+  btn.style.opacity = '1';
+  btn.style.cursor = 'pointer';
+}
+
+function setTimerPreset(s) {
+  timerDuration = s;
+  document.querySelectorAll('.timer-preset').forEach(p => p.classList.remove('active'));
+  const presets = [60,90,120,150,180];
+  const idx = presets.indexOf(s);
+  if(idx>=0) document.querySelectorAll('.timer-preset')[idx].classList.add('active');
+  document.getElementById('customTimer').value = s;
+}
+
+function setTimerCustom(v) {
+  timerDuration = parseInt(v) || 90;
+  document.querySelectorAll('.timer-preset').forEach(p => p.classList.remove('active'));
+}
+
+// ===== START SESSION =====
+// Defined at bottom of file after loadPrevDataForSession
+
+// ===== RENDER EXERCICES =====
+function renderExercices() {
+  const container = document.getElementById('exercicesList');
+  container.innerHTML = '';
+  
+  sessionData.forEach((exo, exoIdx) => {
+    const allValidated = exo.sets.every(s => s.validated);
+    const validatedCount = exo.sets.filter(s => s.validated).length;
+    const isPriority = exo.priority;
+    
+    const card = document.createElement('div');
+    card.className = `exo-card${allValidated ? ' completed' : ''}`;
+    card.id = `exo-card-${exoIdx}`;
+    
+    // Get last session data for this exercise
+    const lastData = getLastExoData(exo.id);
+    
+    card.innerHTML = `
+      <div class="exo-header" onclick="toggleExo(${exoIdx})">
+        <div class="exo-info">
+          <div class="exo-name">${isPriority ? '⚡ ' : ''}${exo.name}</div>
+          <div class="exo-target">${exo.target} — repos ${formatTime(exo.rest)}</div>
+        </div>
+        <div class="exo-meta">
+          <span class="exo-progress">${validatedCount}/${exo.sets.length}</span>
+          <div class="exo-done-badge">✓</div>
+          <button class="btn-change-exo" onclick="event.stopPropagation();openChangeExo(${exoIdx})">↻</button>
+        </div>
+      </div>
+      ${lastData ? `<div class="prev-data">◦ DERNIÈRE FOIS : ${lastData}</div>` : ''}
+      <div class="series-container" id="series-${exoIdx}" ${exo.collapsed ? 'style="display:none"' : ''}>
+        <div class="series-head">
+          <div>#</div>
+          <div>KG</div>
+          <div>REPS</div>
+          <div>PRÉC.</div>
+          <div></div>
+        </div>
+        <div id="series-rows-${exoIdx}">
+          ${renderSeriesRows(exo, exoIdx)}
+        </div>
+        <div class="serie-actions">
+          <button class="btn-serie-action btn-remove-serie" onclick="removeSerie(${exoIdx})">− SÉRIE</button>
+          <button class="btn-serie-action btn-add-serie" onclick="addSerie(${exoIdx})">+ SÉRIE</button>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderSeriesRows(exo, exoIdx) {
+  const lastSets = getLastExoSets(exo.id);
+  let workSetNum = 0;
+  return exo.sets.map((s, sIdx) => {
+    const isWarmup = s.warmup === true;
+    if (!isWarmup) workSetNum++;
+    const label = isWarmup
+      ? `<div class="serie-num" style="color:var(--neon-yellow);font-size:9px;letter-spacing:1px">W</div>`
+      : `<div class="serie-num">${workSetNum}</div>`;
+    const prevText = lastSets && lastSets[sIdx] && !isWarmup ? `${lastSets[sIdx].kg}×${lastSets[sIdx].reps}` : '—';
+
+    const kgCell = isWarmup
+      ? `<div class="serie-input" style="background:rgba(255,242,0,0.05);border-color:rgba(255,242,0,0.2);color:var(--neon-yellow);display:flex;align-items:center;justify-content:center;font-size:10px;border-radius:5px;padding:6px 4px;text-align:center">BW</div>`
+      : `<input type="number" inputmode="decimal" class="serie-input${s.validated?' validated-input':''}" 
+          id="kg-${exoIdx}-${sIdx}" value="${s.kg||''}" placeholder="kg" step="0.5"
+          oninput="updateSet(${exoIdx},${sIdx},'kg',this.value)"
+          ${s.validated?'disabled':''}>`;
+
+    // Reps: pre-filled target in grey, user overwrites with actual
+    const repsValue = s.reps !== null ? s.reps : '';
+    const isTarget = s.reps !== null && !s.validated;
+    const repsStyle = isTarget ? 'color:var(--text-dim);' : '';
+
+    return `
+      <div class="serie-row${s.validated?' validated':''}${isWarmup?' warmup-row':''}" id="serie-row-${exoIdx}-${sIdx}"
+        ${isWarmup?'style="opacity:0.7"':''}>
+        ${label}
+        ${kgCell}
+        <input type="number" inputmode="decimal"
+          class="serie-input${s.validated?' validated-input':''}"
+          id="reps-${exoIdx}-${sIdx}"
+          value="${repsValue}"
+          placeholder="reps"
+          style="${repsStyle}"
+          oninput="onRepsInput(${exoIdx},${sIdx},this)"
+          onfocus="onRepsFocus(${exoIdx},${sIdx},this)"
+          ${s.validated?'disabled':''}>
+        <div class="serie-prev">${isWarmup ? '<span style="color:var(--neon-yellow);font-size:9px">échauff.</span>' : prevText}</div>
+        <button class="btn-validate-serie${s.validated?' done':''}" 
+          onclick="validateSerie(${exoIdx},${sIdx})"
+          id="btn-val-${exoIdx}-${sIdx}"
+          ${isWarmup?'style="border-color:rgba(255,242,0,0.4);background:rgba(255,242,0,0.05)"':''}>
+          ${s.validated ? '✓' : '○'}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleExo(exoIdx) {
+  sessionData[exoIdx].collapsed = !sessionData[exoIdx].collapsed;
+  const container = document.getElementById(`series-${exoIdx}`);
+  container.style.display = sessionData[exoIdx].collapsed ? 'none' : '';
+}
+
+// ===== SET MANAGEMENT =====
+function updateSet(exoIdx, sIdx, field, value) {
+  sessionData[exoIdx].sets[sIdx][field] = parseFloat(value) || null;
+}
+
+function onRepsFocus(exoIdx, sIdx, input) {
+  // When user focuses, select all so they can overwrite the target easily
+  input.select();
+  input.style.color = 'var(--text-main)';
+}
+
+function onRepsInput(exoIdx, sIdx, input) {
+  input.style.color = 'var(--text-main)';
+  sessionData[exoIdx].sets[sIdx].reps = parseFloat(input.value) || null;
+}
+
+function addSerie(exoIdx) {
+  const exo = sessionData[exoIdx];
+  const lastSet = exo.sets[exo.sets.length-1];
+  exo.sets.push({ kg: lastSet ? lastSet.kg : 0, reps: null, validated: false });
+  const container = document.getElementById(`series-rows-${exoIdx}`);
+  container.innerHTML = renderSeriesRows(exo, exoIdx);
+  updateWorkoutStats();
+}
+
+function removeSerie(exoIdx) {
+  const exo = sessionData[exoIdx];
+  if(exo.sets.length <= 1) return;
+  // Don't remove validated sets
+  const lastNonValidated = [...exo.sets].reverse().findIndex(s => !s.validated);
+  if(lastNonValidated === -1) return;
+  const actualIdx = exo.sets.length - 1 - lastNonValidated;
+  exo.sets.splice(actualIdx, 1);
+  const container = document.getElementById(`series-rows-${exoIdx}`);
+  container.innerHTML = renderSeriesRows(exo, exoIdx);
+  updateWorkoutStats();
+}
+
+// ===== VALIDATE SERIE =====
+function validateSerie(exoIdx, sIdx) {
+  const exo = sessionData[exoIdx];
+  const set = exo.sets[sIdx];
+  const isWarmup = set.warmup === true;
+
+  if(set.validated) {
+    set.validated = false;
+    const row = document.getElementById(`serie-row-${exoIdx}-${sIdx}`);
+    row.className = `serie-row${isWarmup?' warmup-row':''}`;
+    if(isWarmup) row.style.opacity = '0.7';
+    const btn = document.getElementById(`btn-val-${exoIdx}-${sIdx}`);
+    btn.className = 'btn-validate-serie';
+    btn.textContent = '○';
+    if(isWarmup) btn.style.cssText = 'border-color:rgba(255,242,0,0.4);background:rgba(255,242,0,0.05)';
+    if(!isWarmup) {
+      const kgInp = document.getElementById(`kg-${exoIdx}-${sIdx}`);
+      kgInp.disabled = false; kgInp.className = 'serie-input';
+    }
+    const repsInp = document.getElementById(`reps-${exoIdx}-${sIdx}`);
+    repsInp.disabled = false; repsInp.className = 'serie-input';
+    updateCardState(exoIdx);
+    updateWorkoutStats();
+    return;
+  }
+
+  // Warmup: only reps required
+  if(isWarmup) {
+    const repsVal = parseFloat(document.getElementById(`reps-${exoIdx}-${sIdx}`).value);
+    if(!repsVal) { showToast('Indique le nombre de reps !'); return; }
+    set.kg = 0;
+    set.reps = repsVal;
+    set.validated = true;
+    const row = document.getElementById(`serie-row-${exoIdx}-${sIdx}`);
+    row.className = 'serie-row validated warmup-row';
+    const btn = document.getElementById(`btn-val-${exoIdx}-${sIdx}`);
+    btn.className = 'btn-validate-serie done';
+    btn.textContent = '✓';
+    const repsInp = document.getElementById(`reps-${exoIdx}-${sIdx}`);
+    repsInp.disabled = true; repsInp.className = 'serie-input validated-input';
+    updateCardState(exoIdx);
+    updateWorkoutStats();
+    // No rest timer for warmup
+    return;
+  }
+
+  // Normal set
+  const kgVal = parseFloat(document.getElementById(`kg-${exoIdx}-${sIdx}`).value);
+  const repsVal = parseFloat(document.getElementById(`reps-${exoIdx}-${sIdx}`).value);
+  if(!kgVal || !repsVal) { showToast('Remplis kg et reps !'); return; }
+  set.kg = kgVal;
+  set.reps = repsVal;
+  set.validated = true;
+
+  const row = document.getElementById(`serie-row-${exoIdx}-${sIdx}`);
+  row.className = 'serie-row validated';
+  const btn = document.getElementById(`btn-val-${exoIdx}-${sIdx}`);
+  btn.className = 'btn-validate-serie done';
+  btn.textContent = '✓';
+  const kgInp = document.getElementById(`kg-${exoIdx}-${sIdx}`);
+  const repsInp = document.getElementById(`reps-${exoIdx}-${sIdx}`);
+  kgInp.disabled = true; kgInp.className = 'serie-input validated-input';
+  repsInp.disabled = true; repsInp.className = 'serie-input validated-input';
+
+  updateCardState(exoIdx);
+  updateWorkoutStats();
+  startTimer(exo.rest || timerDuration, exo.name);
+}
+
+function updateCardState(exoIdx) {
+  const exo = sessionData[exoIdx];
+  const allValidated = exo.sets.every(s => s.validated);
+  const validatedCount = exo.sets.filter(s => s.validated).length;
+  const card = document.getElementById(`exo-card-${exoIdx}`);
+  card.classList.toggle('completed', allValidated);
+  const prog = card.querySelector('.exo-progress');
+  if(prog) prog.textContent = `${validatedCount}/${exo.sets.length}`;
+}
+
+// ===== TIMER =====
+function startTimer(duration, exoName) {
+  timerTotal = duration;
+  timerRemaining = duration;
+  timerExoNameStr = exoName;
+  document.getElementById('timerExoName').textContent = exoName;
+  
+  const overlay = document.getElementById('timerOverlay');
+  overlay.classList.add('active');
+  
+  updateTimerDisplay();
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    updateTimerDisplay();
+    if(timerRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerDone();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerRemaining / 60);
+  const s = timerRemaining % 60;
+  document.getElementById('timerTime').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  
+  const circumference = 565.5;
+  const progress = timerRemaining / timerTotal;
+  const offset = circumference * (1 - progress);
+  document.getElementById('timerProgress').style.strokeDashoffset = offset;
+  
+  // Color change as time decreases
+  if(timerRemaining <= 10) {
+    document.getElementById('timerProgress').style.stroke = 'var(--neon-pink)';
+    document.getElementById('timerTime').style.color = 'var(--neon-pink)';
+  } else {
+    document.getElementById('timerProgress').style.stroke = 'var(--neon-cyan)';
+    document.getElementById('timerTime').style.color = 'var(--neon-cyan)';
+  }
+}
+
+function timerDone() {
+  const timeEl = document.getElementById('timerTime');
+  timeEl.textContent = 'GO !';
+  timeEl.className = 'timer-done-flash';
+  timeEl.style.color = 'var(--success)';
+  
+  // Vibration
+  if(navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+  
+  // Sound
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0,300,600].forEach(delay => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = delay === 600 ? 880 : 660;
+      gain.gain.setValueAtTime(0.3, ctx.currentTime + delay/1000);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay/1000 + 0.3);
+      osc.start(ctx.currentTime + delay/1000);
+      osc.stop(ctx.currentTime + delay/1000 + 0.3);
+    });
+  } catch(e) {}
+  
+  setTimeout(() => {
+    document.getElementById('timerOverlay').classList.remove('active');
+    timeEl.className = 'timer-time';
+  }, 2000);
+}
+
+function skipTimer() {
+  clearInterval(timerInterval);
+  document.getElementById('timerOverlay').classList.remove('active');
+  document.getElementById('timerTime').className = 'timer-time';
+  document.getElementById('timerTime').style.color = 'var(--neon-cyan)';
+}
+
+function addTimerTime(s) {
+  timerRemaining = Math.max(1, timerRemaining + s);
+  timerTotal = Math.max(timerTotal, timerRemaining);
+  updateTimerDisplay();
+}
+
+// ===== WORKOUT STATS =====
+function updateWorkoutStats() {
+  if(!sessionData.length) return;
+  const total = sessionData.reduce((a,e) => a + e.sets.length, 0);
+  const done = sessionData.reduce((a,e) => a + e.sets.filter(s=>s.validated).length, 0);
+  document.getElementById('workoutStatsVal').textContent = `${done}/${total}`;
+}
+
+// ===== CHANGE EXERCISE =====
+function openChangeExo(exoIdx) {
+  changeExoIndex = exoIdx;
+  const exo = sessionData[exoIdx];
+  const muscle = exo.muscle;
+  const alts = ALT_EXERCISES[muscle] || [];
+  
+  document.getElementById('modalTargetMuscle').textContent = `Zone: ${muscle.replace(/_/g,' ')} — choisir un alternatif`;
+  
+  const list = document.getElementById('altExoList');
+  list.innerHTML = '';
+  
+  if(alts.length === 0) {
+    list.innerHTML = '<div class="no-data">Aucun alternatif disponible</div>';
+  } else {
+    alts.forEach(alt => {
+      const item = document.createElement('div');
+      item.className = 'alt-exo-item';
+      item.innerHTML = `
+        <div class="alt-exo-item-name">${alt.name}</div>
+        <div class="alt-exo-item-muscle">${alt.muscle.replace(/_/g,' ')}</div>
+      `;
+      item.onclick = () => changeExo(alt);
+      list.appendChild(item);
+    });
+  }
+  
+  document.getElementById('modalChangeExo').classList.add('active');
+}
+
+function changeExo(alt) {
+  if(changeExoIndex === null) return;
+  const exo = sessionData[changeExoIndex];
+  exo.id = alt.id;
+  exo.name = alt.name;
+  // Reset non-validated sets
+  exo.sets = exo.sets.map(s => s.validated ? s : {...s, reps: null});
+  renderExercices();
+  closeModal();
+  showToast('Exercice modifié');
+}
+
+function closeModal() {
+  document.getElementById('modalChangeExo').classList.remove('active');
+  changeExoIndex = null;
+}
+
+// ===== SAVE SESSION =====
+async function saveSession() {
+  const validatedCount = sessionData.reduce((a,e) => a + e.sets.filter(s=>s.validated).length, 0);
+  if(validatedCount === 0) {
+    showToast('Valide au moins une série !');
+    return;
+  }
+  
+  const session = {
+    id: Date.now(),
+    jour: selectedJour,
+    jourName: PROGRAM[selectedJour].name,
+    date: new Date().toISOString(),
+    exercices: sessionData.map(exo => ({
+      id: exo.id,
+      name: exo.name,
+      muscle: exo.muscle,
+      sets: exo.sets.filter(s => s.validated).map(s => ({kg: s.kg, reps: s.reps}))
+    })).filter(e => e.sets.length > 0)
+  };
+  
+  const sessions = await loadSessions();
+  sessions.unshift(session);
+  await saveSessions(sessions);
+  
+  openAnalysisPrompt(session, sessions);
+}
+
+// ===== AI ANALYSIS — COPY-PASTE PROMPT =====
+function openAnalysisPrompt(session, allSessions) {
+  const overlay = document.getElementById('analysisOverlay');
+  const body = document.getElementById('analysisBody');
+  const closeBtn = document.getElementById('btnCloseAnalysis');
+  const subtitle = document.getElementById('analysisSubtitle');
+
+  overlay.classList.add('active');
+  closeBtn.style.display = 'none';
+  subtitle.textContent = `J${session.jour} — ${session.jourName} — 完了`;
+
+  const prompt = buildAnalysisPrompt(session, allSessions);
+
+  const colorMap = {1:'var(--neon-cyan)',2:'var(--neon-pink)',3:'var(--neon-yellow)',4:'var(--neon-purple)'};
+  const col = colorMap[session.jour];
+
+  body.innerHTML = `
+    <div class="analysis-section" style="border-color:${col}40;animation-delay:0s">
+      <div class="analysis-section-title" style="color:${col}">✓ SÉANCE ENREGISTRÉE</div>
+      <div class="analysis-content" style="font-size:12px;line-height:1.8">
+        Copie le prompt ci-dessous et colle-le dans le chat Claude pour obtenir ton analyse + les charges de la prochaine séance.
+      </div>
+    </div>
+
+    <div class="analysis-section" style="border-color:rgba(255,242,0,0.3);animation-delay:0.1s">
+      <div class="analysis-section-title" style="color:var(--neon-yellow)">◦ PROMPT À COPIER</div>
+      <div style="padding:12px 14px">
+        <div id="promptBox" style="
+          background:var(--bg-deep);
+          border:1px solid rgba(255,255,255,0.06);
+          border-radius:6px;
+          padding:12px;
+          font-family:'Share Tech Mono',monospace;
+          font-size:10px;
+          color:var(--text-dim);
+          line-height:1.7;
+          max-height:180px;
+          overflow-y:auto;
+          white-space:pre-wrap;
+          word-break:break-word;
+          margin-bottom:10px;
+        ">${escapeHtml(prompt)}</div>
+        <button onclick="copyPrompt()" id="btnCopy" style="
+          width:100%;
+          padding:14px;
+          font-family:'Orbitron',monospace;
+          font-size:12px;
+          font-weight:700;
+          letter-spacing:3px;
+          background:rgba(255,242,0,0.1);
+          border:1px solid var(--neon-yellow);
+          color:var(--neon-yellow);
+          border-radius:6px;
+          cursor:pointer;
+          text-shadow:0 0 10px var(--neon-yellow);
+        ">⎘ COPIER LE PROMPT</button>
+      </div>
+    </div>
+
+    <div class="analysis-section" style="border-color:rgba(0,245,255,0.2);animation-delay:0.2s">
+      <div class="analysis-section-title" style="color:var(--neon-cyan)">◦ COMMENT ÇA MARCHE</div>
+      <div class="analysis-content" style="font-size:11px;line-height:1.9;color:var(--text-dim)">
+        1. Appuie sur <span style="color:var(--neon-yellow)">COPIER</span><br>
+        2. Va dans le chat Claude (cet onglet)<br>
+        3. Colle et envoie<br>
+        4. Claude t'analyse et te donne les charges
+      </div>
+    </div>
+  `;
+
+  closeBtn.style.display = 'block';
+  closeBtn.textContent = '← RETOUR AU JOURNAL';
+}
+
+function buildAnalysisPrompt(session, allSessions) {
+  const prevSameDaySessions = allSessions.filter((s, i) => i > 0 && s.jour === session.jour);
+  const lastSame = prevSameDaySessions[0];
+
+  // Exclude warmup sets from summary
+  const sessionSummary = session.exercices.map(exo => {
+    const workSets = exo.sets.filter(s => !s.warmup);
+    const sets = workSets.map(s => `${s.kg}kg×${s.reps}`).join(', ');
+    return `- ${exo.name} : ${sets}`;
+  }).join('\n');
+
+  let prevSummary = '';
+  if (lastSame) {
+    prevSummary = '\n\nDERNIÈRE SÉANCE J' + lastSame.jour + ' (' + new Date(lastSame.date).toLocaleDateString('fr-FR') + '):\n' +
+      lastSame.exercices.map(exo => {
+        const workSets = exo.sets.filter(s => !s.warmup);
+        const sets = workSets.map(s => `${s.kg}kg×${s.reps}`).join(', ');
+        return `- ${exo.name} : ${sets}`;
+      }).join('\n');
+  }
+
+  // QCM ressenti par exercice
+  const qcmLines = session.exercices.map((exo, i) => {
+    return `${i+1}. ${exo.name}\n   A) Facile — pouvais faire plus\n   B) Bien — dans la cible\n   C) Difficile — limite atteinte\n   D) Trop lourd — form brisée`;
+  }).join('\n\n');
+
+  const dateStr = new Date(session.date).toLocaleDateString('fr-FR', {weekday:'long', day:'2-digit', month:'long'});
+
+  return `[VIRTUS — ANALYSE SÉANCE]
+Date : ${dateStr}
+Jour : J${session.jour} — ${session.jourName}
+
+SÉANCE RÉALISÉE :
+${sessionSummary}${prevSummary}
+
+---
+RESSENTI PAR EXERCICE (réponds avec le numéro et la lettre, ex: 1-B, 2-A…) :
+
+${qcmLines}`;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function copyPrompt() {
+  const box = document.getElementById('promptBox');
+  const text = box.innerText;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch(e) {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const btn = document.getElementById('btnCopy');
+  btn.textContent = '✓ COPIÉ !';
+  btn.style.background = 'rgba(0,255,136,0.1)';
+  btn.style.borderColor = 'var(--success)';
+  btn.style.color = 'var(--success)';
+  btn.style.textShadow = '0 0 10px var(--success)';
+  setTimeout(() => {
+    btn.textContent = '⎘ COPIER LE PROMPT';
+    btn.style.background = 'rgba(255,242,0,0.1)';
+    btn.style.borderColor = 'var(--neon-yellow)';
+    btn.style.color = 'var(--neon-yellow)';
+    btn.style.textShadow = '0 0 10px var(--neon-yellow)';
+  }, 2000);
+}
+
+function closeAnalysis() {
+  document.getElementById('analysisOverlay').classList.remove('active');
+  switchTab('history');
+}
+
+// ===== HISTORY =====
+async function renderHistory() {
+  const sessions = await loadSessions();
+  const container = document.getElementById('historyList');
+  
+  if(sessions.length === 0) {
+    container.innerHTML = '<div class="history-empty">// Aucune séance enregistrée<br><br>始まりを待っている</div>';
+    return;
+  }
+  
+  const colorMap = {1:'var(--neon-cyan)',2:'var(--neon-pink)',3:'var(--neon-yellow)',4:'var(--neon-purple)'};
+  container.innerHTML = sessions.map((s,i) => {
+    const d = new Date(s.date);
+    const dateStr = d.toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+    const totalSeries = s.exercices.reduce((a,e) => a + e.sets.length, 0);
+    return `
+      <div class="history-card">
+        <div class="history-card-header" onclick="toggleHistoryCard(${i})">
+          <div>
+            <div class="history-jour-badge" style="color:${colorMap[s.jour]}">J${s.jour} — ${s.jourName}</div>
+            <div style="font-size:10px;color:var(--text-dim);font-family:'Share Tech Mono',monospace;margin-top:2px">${totalSeries} séries enregistrées</div>
+          </div>
+          <div class="history-date">${dateStr}</div>
+        </div>
+        <div class="history-detail" id="hist-detail-${i}">
+          ${s.exercices.map(exo => `
+            <div class="history-exo-row">
+              <div class="history-exo-name">${exo.name}</div>
+              <div class="history-series">
+                ${exo.sets.map((set,si) => `<div class="history-serie-chip validated">${set.kg}kg×${set.reps}</div>`).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleHistoryCard(i) {
+  const detail = document.getElementById(`hist-detail-${i}`);
+  detail.classList.toggle('open');
+}
+
+// ===== PROGRESS =====
+async function updateProgressPage() {
+  const sessions = await loadSessions();
+  
+  // Bench press tracking
+  let maxBench = 72.5;
+  sessions.forEach(s => {
+    s.exercices.forEach(exo => {
+      if(exo.id === 'bench_press' && exo.sets.length > 0) {
+        const maxKg = Math.max(...exo.sets.map(s => s.kg));
+        if(maxKg > maxBench) maxBench = maxKg;
+      }
+    });
+  });
+  
+  document.getElementById('benchCurrent').innerHTML = `${maxBench}<span>kg</span>`;
+  const pct = (maxBench / 100) * 100;
+  document.getElementById('benchFill').style.width = `${Math.min(pct, 100)}%`;
+  
+  // Progress per exercise
+  const exoProgress = {};
+  sessions.forEach(s => {
+    s.exercices.forEach(exo => {
+      if(!exoProgress[exo.id]) exoProgress[exo.id] = { name: exo.name, sessions: [] };
+      if(exo.sets.length > 0) {
+        const maxKg = Math.max(...exo.sets.map(s => s.kg));
+        exoProgress[exo.id].sessions.push({ date: s.date, maxKg, sets: exo.sets });
+      }
+    });
+  });
+  
+  const container = document.getElementById('progressList');
+  const keys = Object.keys(exoProgress);
+  
+  if(keys.length === 0) {
+    container.innerHTML = '<div class="no-data">// Enregistre des séances pour voir ta progression</div>';
+    return;
+  }
+  
+  container.innerHTML = keys.map(id => {
+    const data = exoProgress[id];
+    const sess = data.sessions;
+    const latest = sess[sess.length-1];
+    const prev = sess.length > 1 ? sess[sess.length-2] : null;
+    let trend = 'same', trendText = '=', trendClass = 'trend-same';
+    if(prev) {
+      if(latest.maxKg > prev.maxKg) { trend='up'; trendText=`+${(latest.maxKg-prev.maxKg).toFixed(1)}`; trendClass='trend-up'; }
+      else if(latest.maxKg < prev.maxKg) { trend='down'; trendText=`${(latest.maxKg-prev.maxKg).toFixed(1)}`; trendClass='trend-down'; }
+    }
+    return `
+      <div class="exo-progress-card">
+        <div class="exo-prog-name">${data.name}</div>
+        <div class="exo-prog-values">
+          <div class="exo-prog-weight">${latest.maxKg}<span style="font-size:12px;color:var(--text-dim)">kg</span></div>
+          <div class="exo-prog-trend ${trendClass}">${trendText}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== HELPERS =====
+function formatTime(s) {
+  const m = Math.floor(s/60);
+  const sec = s%60;
+  return sec ? `${m}:${sec.toString().padStart(2,'0')}` : `${m}min`;
+}
+
+async function getLastExoData(exoId) {
+  const sessions = await loadSessions();
+  for(const s of sessions) {
+    const exo = s.exercices.find(e => e.id === exoId);
+    if(exo && exo.sets.length > 0) {
+      return exo.sets.map(s => `${s.kg}×${s.reps}`).join(' | ');
+    }
+  }
+  return null;
+}
+
+function getLastExoDataSync(exoId) {
+  // Use cached data
+  return null; // Will be async loaded separately
+}
+
+async function getLastExoSets(exoId) {
+  const sessions = await loadSessions();
+  for(const s of sessions) {
+    const exo = s.exercices.find(e => e.id === exoId);
+    if(exo && exo.sets.length > 0) return exo.sets;
+  }
+  return null;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Load prev data for reference display only — never overwrites program charges/reps
+async function loadPrevDataForSession() {
+  const sessions = await loadSessions();
+  sessionData.forEach((exo, exoIdx) => {
+    let prevText = null;
+    for(const s of sessions) {
+      const found = s.exercices.find(e => e.id === exo.id);
+      if(found && found.sets.length > 0) {
+        const workSets = found.sets.filter(s => !s.warmup);
+        prevText = workSets.map(s => `${s.kg}×${s.reps}`).join(' | ');
+        break;
+      }
+    }
+    if(prevText) {
+      const card = document.getElementById(`exo-card-${exoIdx}`);
+      if(card) {
+        let prevDiv = card.querySelector('.prev-data');
+        if(!prevDiv) {
+          prevDiv = document.createElement('div');
+          prevDiv.className = 'prev-data';
+          card.querySelector('.exo-header').after(prevDiv);
+        }
+        prevDiv.textContent = `◦ DERNIÈRE FOIS : ${prevText}`;
+      }
+    }
+  });
+}
+
+startSession = function() {
+  if(!selectedJour) return;
+  const jour = PROGRAM[selectedJour];
+  const colorMap = {1:'var(--neon-cyan)',2:'var(--neon-pink)',3:'var(--neon-yellow)',4:'var(--neon-purple)'};
+
+  // Deep copy program — this is the single source of truth for kg/reps
+  sessionData = jour.exercices.map(exo => ({
+    ...exo,
+    sets: exo.sets.map(s => ({ ...s })),
+    collapsed: false
+  }));
+
+  document.getElementById('workoutJourBadge').textContent = `JOUR ${selectedJour} — ${jour.name}`;
+  document.getElementById('workoutJourBadge').style.color = colorMap[selectedJour];
+  document.getElementById('workoutJpName').textContent = jour.jp;
+
+  renderExercices();
+  switchTab('workout');
+  updateWorkoutStats();
+  setTimeout(() => loadPrevDataForSession(), 100);
+}
+
+init();
+</script>
+
+</body>
+</html>
